@@ -277,7 +277,7 @@ public int deleteTProducto(int idtprod){
                     "g.proced,"+
                     "f.descrip " + 
                     "FROM gastos g LEFT JOIN fpagos f ON g.idgasto=f.idgasto "+
-                    "ORDER BY fecha ASC LIMIT 200";
+                    "ORDER BY fecha ASC LIMIT 500";
         return jdbcTemplate.query(selec, BeanPropertyRowMapper.newInstance(GastoFP.class));
 }
 
@@ -309,6 +309,74 @@ public int deleteTProducto(int idtprod){
         return jdbcTemplate.query(selec, BeanPropertyRowMapper.newInstance(GastoFP.class),fechi,fechf);
 }
 
+@Override
+public int contarGastos(String nombre) {
+// Consulta para contar los gastos filtrados por nombre de proveedor
+    String sql = """
+        SELECT COUNT(*)
+        FROM gastos
+        WHERE (? IS NULL OR nprov LIKE CONCAT('%', ?, '%'))
+        """;
+
+    if (nombre != null && nombre.trim().isEmpty()) {
+        nombre = null;
+    }
+
+    return jdbcTemplate.queryForObject(
+        sql,
+        Integer.class,
+        nombre, nombre
+    );
+}
+
+@Override 
+public List<GastoFP> buscarGastos(
+        String nombre,
+        int pagina,
+        int tamano) {
+
+   /* String sql = "SELECT * FROM gastos WHERE (? IS NULL OR nprov LIKE CONCAT('%', ?, '%')) "+
+        "ORDER BY fecha ASC, idgasto ASC "+
+        "LIMIT ? OFFSET ?";*/
+      String sql = """
+        SELECT g.idgasto,
+               g.fecha,
+               g.idproducto,
+               g.nprod,
+               g.idtipo,
+               g.ntipo,
+               g.idprov,
+               g.nprov,
+               g.ncomp,
+               g.cantidad,
+               g.precioun,
+               g.tiva,
+               g.importe,
+               g.marca1,
+               g.fpago,
+               g.observ,
+               g.destino,
+               g.proced,
+               f.descrip
+        FROM gastos g
+        LEFT JOIN fpagos f ON g.idgasto = f.idgasto
+        WHERE (? IS NULL OR nprov LIKE CONCAT('%', ?, '%'))
+        ORDER BY fecha ASC, idgasto ASC
+        LIMIT ? OFFSET ?  
+       """;   
+
+    if (nombre != null && nombre.trim().isEmpty()) {
+        nombre = null;
+    }
+
+    int offset = pagina * tamano;
+
+    return jdbcTemplate.query(
+        sql,
+        BeanPropertyRowMapper.newInstance(GastoFP.class),
+        nombre, nombre, tamano, offset
+    );
+}
 @Override
  public List<GastoFP> detalleporProducto(String fechi,String fechf ) {   
         String selec = "SELECT g.idgasto," + 
@@ -538,22 +606,34 @@ public Fpago findFPagoXGasto(int idg){
 @Transactional
 public int saveFormadePago(Fpago fpago){
 // graba forma de pago y ademas actualiza el gasto con el id de f.de pago correspondiente
+// y ademas pone marca1=0 en el gasto para indicar que ya fue pagado
   int resu = 0;
   resu =  jdbcTemplate.update("INSERT INTO fpagos(idfpago,idgasto,descrip) VALUES(?,?,?)",
         new Object[] { fpago.getIdfpago(),fpago.getIdgasto(),fpago.getDescrip()
         });  
    resu = jdbcTemplate.update("UPDATE gastos SET fpago=? WHERE idgasto=?",                                 
             new Object[] {fpago.getIdfpago(),fpago.getIdgasto()});  
+   resu = jdbcTemplate.update("UPDATE gastos SET marca1=0 WHERE idgasto=?",                                 
+            new Object[] {fpago.getIdgasto()});  
+  
   return resu;    
 }
 
 @Override
+@Transactional
 public int actualizarFPago(Fpago fpago){
       int resu = 0;
       try {                   
           resu = jdbcTemplate.update("UPDATE fpagos SET idgasto=?,descrip=? WHERE idfpago=?",
                     new Object[] { fpago.getIdgasto(),fpago.getDescrip(),fpago.getIdfpago()
                                 });
+          if (fpago.getDescrip()==null || fpago.getDescrip().isEmpty()){
+              resu = jdbcTemplate.update("UPDATE gastos SET marca1=1 WHERE idgasto=?",                                 
+                  new Object[] {fpago.getIdgasto()});                        
+          } else {
+              resu = jdbcTemplate.update("UPDATE gastos SET marca1=0 WHERE idgasto=?",                                 
+                  new Object[] {fpago.getIdgasto()});                        
+          }
         } catch (IncorrectResultSizeDataAccessException e) {
           return -3;
       }

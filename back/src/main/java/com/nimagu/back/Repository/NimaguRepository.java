@@ -46,6 +46,10 @@ int            saveGasto(Gasto gasto);
 int            actualizarGasto(Gasto gasto);   
 int            getMaxIdGasto();
 int            deleteGasto(int idgasto);
+
+int            contarGastos(String nombre);
+List<GastoFP>  buscarGastos(String nombre, int pagina, int tamano);
+
 List<GastoFP>    detalleporFecha(String fechaini, String fechafin);
 List<GastoFP>    detalleporProducto(String fechaini, String fechafin);
 List<GastoFP>    detalleporTipoProd(String fechaini, String fechafin);

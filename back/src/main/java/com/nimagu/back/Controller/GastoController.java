@@ -1,5 +1,7 @@
 package com.nimagu.back.Controller;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -14,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.nimagu.back.Entidades.CompVta;
+
 import com.nimagu.back.Entidades.Fpago;
 import com.nimagu.back.Entidades.Gasto;
 import com.nimagu.back.Entidades.GastoFP;
@@ -46,7 +48,38 @@ public class GastoController {
        return new ResponseEntity<>(gastos, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
+@GetMapping("/gastosPyF")
+// requerimiento de paginación y filtrado por nombre
+public ResponseEntity<?> buscarGastos(
+        @RequestParam(defaultValue = "0") int pagina,
+        @RequestParam(defaultValue = "50") int tamano,
+        @RequestParam(required = false) String nombre) {
+    System.out.println("ENTRANDO A gastosPyF");
+    System.out.println("Pagina: " + pagina);
+    System.out.println("Tamano: " + tamano);
+    System.out.println("Nombre: " + nombre);
+      
+    String nomprov = "";
+    if (nombre == null) {
+        nomprov = "";
+    } else {
+        nomprov = nombre;
+    }
+    List<GastoFP> datos =
+        nimaguRepository.buscarGastos(nomprov, pagina, tamano);
 
+    int total =
+        nimaguRepository.contarGastos(nomprov);
+
+    Map<String, Object> respuesta = new HashMap<>();
+
+    respuesta.put("datos", datos);
+    respuesta.put("total", total);
+    respuesta.put("pagina", pagina);
+    respuesta.put("tamano", tamano);
+
+    return ResponseEntity.ok(respuesta);
+}
  @GetMapping("/gastosfp")
     public ResponseEntity<List<GastoFP>> getGastosConFP() {
     List<GastoFP> gastos = null;
